@@ -5,10 +5,10 @@ class AuthenticationRepositories {
     this.pool = new Pool();
   }
 
-  async addRefreshToken(token) {
+  async addRefreshToken(token, userId) {
     const query = {
-      text: 'INSERT INTO authentications VALUES($1)',
-      values: [token],
+      text: 'INSERT INTO authentications(token, user_id) VALUES($1, $2)',
+      values: [token, userId],
     };
 
     await this.pool.query(query);

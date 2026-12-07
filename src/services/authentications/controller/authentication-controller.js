@@ -22,7 +22,7 @@ export const login = async (req, res, next) => {
   const accessToken = TokenManager.generateAccessToken({ id: user.id });
   const refreshToken = TokenManager.generateRefreshToken({ id: user.id });
 
-  await AuthenticationRepositories.addRefreshToken(refreshToken);
+  await AuthenticationRepositories.addRefreshToken(refreshToken, user.id);
 
   return response(res, 200, 'Login berhasil', { accessToken, refreshToken });
 };

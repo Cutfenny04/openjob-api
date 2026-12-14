@@ -3,6 +3,14 @@ import UserRepositories from '../../users/repositories/user-repositories.js';
 import JobRepositories from '../../jobs/repositories/job-repositories.js';
 import { InvariantError, NotFoundError } from '../../../exceptions/index.js';
 import response from '../../../utils/response.js';
+import { remember, deleteCache } from '../../cache/cache-service.js';
+import publishApplication from '../../rabbitmq/producer.js';
+
+const clearApplicationCache = ({ id, user_id, job_id }) => deleteCache(
+  `application:${id}`,
+  `applications:user:${user_id}`,
+  `applications:job:${job_id}`,
+);
 
 export const addApplication = async (req, res) => {
   const { user_id, job_id, status } = req.validated;
@@ -18,7 +26,10 @@ export const addApplication = async (req, res) => {
   if (isApplied) throw new InvariantError('Anda sudah melamar job ini');
 
   const application = await ApplicationRepositories.addApplication({ user_id, job_id, status });
-  return response(res, 201, 'Lamaran berhasil dikirim', { id: application.id });
+  await deleteCache(`applications:user:${user_id}`, `applications:job:${job_id}`);
+  await publishApplication(application.id);
+
+  return response(res, 201, 'Lamaran berhasil dikirim', application);
 };
 
 export const getApplications = async (req, res) => {
@@ -27,7 +38,11 @@ export const getApplications = async (req, res) => {
 };
 
 export const getApplicationById = async (req, res, next) => {
-  const application = await ApplicationRepositories.getApplicationById(req.params.id);
+  const application = await remember(
+    res,
+    `application:${req.params.id}`,
+    () => ApplicationRepositories.getApplicationById(req.params.id),
+  );
 
   if (!application) {
     return next(new NotFoundError('Lamaran tidak ditemukan'));
@@ -37,12 +52,20 @@ export const getApplicationById = async (req, res, next) => {
 };
 
 export const getApplicationsByUserId = async (req, res) => {
-  const applications = await ApplicationRepositories.getApplicationsByUserId(req.params.userId);
+  const applications = await remember(
+    res,
+    `applications:user:${req.params.userId}`,
+    () => ApplicationRepositories.getApplicationsByUserId(req.params.userId),
+  );
   return response(res, 200, 'Lamaran berhasil ditampilkan', { applications });
 };
 
 export const getApplicationsByJobId = async (req, res) => {
-  const applications = await ApplicationRepositories.getApplicationsByJobId(req.params.jobId);
+  const applications = await remember(
+    res,
+    `applications:job:${req.params.jobId}`,
+    () => ApplicationRepositories.getApplicationsByJobId(req.params.jobId),
+  );
   return response(res, 200, 'Lamaran berhasil ditampilkan', { applications });
 };
 
@@ -54,6 +77,8 @@ export const editApplicationStatusById = async (req, res, next) => {
     return next(new NotFoundError('Lamaran tidak ditemukan'));
   }
 
+  await clearApplicationCache(application);
+
   return response(res, 200, 'Status lamaran berhasil diperbarui', { id: application.id });
 };
 
@@ -63,6 +88,8 @@ export const deleteApplicationById = async (req, res, next) => {
   if (!application) {
     return next(new NotFoundError('Lamaran tidak ditemukan'));
   }
+
+  await clearApplicationCache(application);
 
   return response(res, 200, 'Lamaran berhasil dihapus', { id: application.id });
 };

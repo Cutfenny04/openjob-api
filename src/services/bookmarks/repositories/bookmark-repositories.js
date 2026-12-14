@@ -5,10 +5,23 @@ import { nanoid } from 'nanoid';
 const BOOKMARK_SELECT = `
   SELECT bookmarks.*,
          jobs.title AS job_title,
-         companies.name AS company_name
+         jobs.description AS job_description,
+         jobs.job_type,
+         jobs.experience_level,
+         jobs.location_type,
+         jobs.location_city,
+         jobs.salary_min,
+         jobs.salary_max,
+         jobs.status AS job_status,
+         companies.id AS company_id,
+         companies.name AS company_name,
+         companies.location AS company_location,
+         categories.id AS category_id,
+         categories.name AS category_name
   FROM bookmarks
   JOIN jobs ON jobs.id = bookmarks.job_id
   JOIN companies ON companies.id = jobs.company_id
+  JOIN categories ON categories.id = jobs.category_id
 `;
 
 class BookmarkRepositories {

@@ -8,6 +8,14 @@ const JOB_COLUMNS = `
   categories.name AS category_name
 `;
 
+// kolom ringkas untuk daftar job
+const JOB_LIST_COLUMNS = `
+  jobs.id, jobs.company_id, jobs.category_id, jobs.title, jobs.description,
+  jobs.job_type, jobs.experience_level, jobs.location_type, jobs.location_city,
+  jobs.salary_min, jobs.salary_max, jobs.status,
+  companies.name AS company_name
+`;
+
 const JOB_JOINS = `
   FROM jobs
   JOIN companies ON companies.id = jobs.company_id
@@ -44,7 +52,7 @@ class JobRepositories {
   async getJobs({ title = '', companyName = '' } = {}) {
     // ILIKE = LIKE yang tidak peduli huruf besar/kecil; '%teks%' = mengandung teks
     const query = {
-      text: `SELECT ${JOB_COLUMNS} ${JOB_JOINS}
+      text: `SELECT ${JOB_LIST_COLUMNS} ${JOB_JOINS}
              WHERE jobs.title ILIKE $1 AND companies.name ILIKE $2
              ORDER BY jobs.created_at`,
       values: [`%${title}%`, `%${companyName}%`],

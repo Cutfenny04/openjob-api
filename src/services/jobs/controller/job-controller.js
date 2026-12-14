@@ -3,6 +3,7 @@ import CompanyRepositories from '../../companies/repositories/company-repositori
 import CategoryRepositories from '../../categories/repositories/category-repositories.js';
 import { NotFoundError } from '../../../exceptions/index.js';
 import response from '../../../utils/response.js';
+import { deleteRelatedCache } from '../../cache/cache-service.js';
 
 // pastikan company & category yang dirujuk benar-benar ada,
 // supaya tidak muncul error foreign key (500) dari database
@@ -54,6 +55,8 @@ export const editJobById = async (req, res, next) => {
     return next(new NotFoundError('Job tidak ditemukan'));
   }
 
+  await deleteRelatedCache();
+
   return response(res, 200, 'Job berhasil diperbarui', { id: job.id });
 };
 
@@ -63,6 +66,8 @@ export const deleteJobById = async (req, res, next) => {
   if (!job) {
     return next(new NotFoundError('Job tidak ditemukan'));
   }
+
+  await deleteRelatedCache();
 
   return response(res, 200, 'Job berhasil dihapus', { id: job.id });
 };

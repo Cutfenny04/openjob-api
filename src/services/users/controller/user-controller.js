@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import UserRepositories from '../repositories/user-repositories.js';
 import { InvariantError, NotFoundError } from '../../../exceptions/index.js';
 import response from '../../../utils/response.js';
+import { remember } from '../../cache/cache-service.js';
 
 export const addUser = async (req, res, next) => {
   const { name, email, password, role } = req.validated;
@@ -19,7 +20,7 @@ export const addUser = async (req, res, next) => {
 
 export const getUserById = async (req, res, next) => {
   const { id } = req.params;
-  const user = await UserRepositories.getUserById(id);
+  const user = await remember(res, `user:${id}`, () => UserRepositories.getUserById(id));
 
   if (!user) {
     return next(new NotFoundError('User tidak ditemukan'));

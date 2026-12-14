@@ -6,14 +6,14 @@ class CompanyRepositories {
     this.pool = new Pool();
   }
 
-  async addCompany({ name, location, description }) {
+  async addCompany({ name, location, description }, userId) {
     const id = `company-${nanoid(16)}`;
     const createdAt = new Date().toISOString();
 
     const query = {
-      text: `INSERT INTO companies(id, name, location, description, created_at, updated_at)
-             VALUES($1, $2, $3, $4, $5, $5) RETURNING id`,
-      values: [id, name, location, description, createdAt],
+      text: `INSERT INTO companies(id, name, location, description, created_at, updated_at, user_id)
+             VALUES($1, $2, $3, $4, $5, $5, $6) RETURNING id`,
+      values: [id, name, location, description, createdAt, userId],
     };
 
     const result = await this.pool.query(query);
@@ -21,13 +21,13 @@ class CompanyRepositories {
   }
 
   async getCompanies() {
-    const result = await this.pool.query('SELECT * FROM companies ORDER BY created_at');
+    const result = await this.pool.query('SELECT id, name, location, description, created_at, updated_at FROM companies ORDER BY created_at');
     return result.rows;
   }
 
   async getCompanyById(id) {
     const query = {
-      text: 'SELECT * FROM companies WHERE id = $1',
+      text: 'SELECT id, name, location, description, created_at, updated_at FROM companies WHERE id = $1',
       values: [id],
     };
 

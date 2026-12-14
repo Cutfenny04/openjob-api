@@ -1,6 +1,7 @@
 import CategoryRepositories from '../repositories/category-repositories.js';
 import { NotFoundError } from '../../../exceptions/index.js';
 import response from '../../../utils/response.js';
+import { deleteRelatedCache } from '../../cache/cache-service.js';
 
 export const addCategory = async (req, res) => {
   const category = await CategoryRepositories.addCategory(req.validated);
@@ -38,6 +39,8 @@ export const deleteCategoryById = async (req, res, next) => {
   if (!category) {
     return next(new NotFoundError('Category tidak ditemukan'));
   }
+
+  await deleteRelatedCache();
 
   return response(res, 200, 'Category berhasil dihapus', { id: category.id });
 };

@@ -5,10 +5,16 @@ import { nanoid } from 'nanoid';
 const APPLICATION_SELECT = `
   SELECT applications.*,
          jobs.title AS job_title,
-         companies.name AS company_name
+         jobs.job_type,
+         jobs.location_city,
+         companies.id AS company_id,
+         companies.name AS company_name,
+         users.name AS user_name,
+         users.email AS user_email
   FROM applications
   JOIN jobs ON jobs.id = applications.job_id
   JOIN companies ON companies.id = jobs.company_id
+  JOIN users ON users.id = applications.user_id
 `;
 
 class ApplicationRepositories {
@@ -22,7 +28,7 @@ class ApplicationRepositories {
 
     const query = {
       text: `INSERT INTO applications(id, user_id, job_id, status, created_at, updated_at)
-             VALUES($1, $2, $3, $4, $5, $5) RETURNING id`,
+             VALUES($1, $2, $3, $4, $5, $5) RETURNING id, user_id, job_id, status`,
       values: [id, user_id, job_id, status, createdAt],
     };
 
@@ -75,11 +81,22 @@ class ApplicationRepositories {
     return result.rows;
   }
 
+  // untuk /profile/applications: ditambah detail lowongan
+  async getProfileApplications(userId) {
+    const rows = await this.getApplicationsByUserId(userId);
+    const result = await this.pool.query(
+      'SELECT id, experience_level, location_type FROM jobs WHERE id = ANY($1)',
+      [rows.map((row) => row.job_id)],
+    );
+    const jobs = new Map(result.rows.map(({ id, ...job }) => [id, job]));
+    return rows.map((row) => ({ ...row, ...jobs.get(row.job_id) }));
+  }
+
   async editApplicationStatusById(id, status) {
     const updatedAt = new Date().toISOString();
 
     const query = {
-      text: 'UPDATE applications SET status = $1, updated_at = $2 WHERE id = $3 RETURNING id',
+      text: 'UPDATE applications SET status = $1, updated_at = $2 WHERE id = $3 RETURNING id, user_id, job_id',
       values: [status, updatedAt, id],
     };
 
@@ -89,7 +106,7 @@ class ApplicationRepositories {
 
   async deleteApplicationById(id) {
     const query = {
-      text: 'DELETE FROM applications WHERE id = $1 RETURNING id',
+      text: 'DELETE FROM applications WHERE id = $1 RETURNING id, user_id, job_id',
       values: [id],
     };
 
